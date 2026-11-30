@@ -1,43 +1,90 @@
-# Astro Starter Kit: Minimal
+# Portafolio
+
+Sitio personal estático: página de inicio y casos de estudio, en español e inglés. Se genera con Astro y se publica
+en Cloudflare Pages.
+
+**Estado:** en producción desde `main`. El lector de contenido firmado descrito abajo está listo, pero el sitio
+publicado sigue generándose desde los Markdown del repositorio hasta que el build reciba las variables `CONTENIDO_*`.
+
+## Requisitos e instalación
+
+- Node.js `>=22.23.4` (el CI usa Node 24).
 
 ```sh
-npm create astro@latest -- --template minimal
+npm ci
+npm run dev      # servidor local en localhost:4321
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+## Versiones
 
-## 🚀 Project Structure
+Instaladas según `package-lock.json` (verificado 2026-11-30):
 
-Inside of your Astro project, you'll see the following folders and files:
+| Paquete | Versión |
+| --- | --- |
+| astro | 7.4.12 |
+| react / react-dom | 19.3.1 |
+| tailwindcss | 4.3.3 |
+| zod | 4.6.7 |
+| three | 0.186.1 |
+| gsap | 3.15.0 |
+| vitest | 5.1.2 |
+| typescript | 5.9.3 |
 
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
+## Comandos
+
+| Comando | Qué hace |
+| --- | --- |
+| `npm run dev` | Servidor de desarrollo |
+| `npm run build` | Genera el sitio en `./dist/` |
+| `npm run preview` | Sirve el build local |
+| `npm test` | Pruebas unitarias (Vitest) |
+| `npm run typecheck` | Chequeo de tipos (`tsc --noEmit`) |
+| `npm run check:motion` | Revisa las reglas de animación |
+
+**Pruebas:** 90 en 11 archivos, todas en verde (contadas con `npx vitest run` el 2026-11-30).
+
+## Contenido del sitio
+
+Los casos de estudio llegan al build como una **instantánea firmada**: un directorio con
+`manifiesto.json` (firmado con Ed25519), `manifiesto.sig` y `contenido.json`. El build
+verifica la firma, los hashes de cada archivo declarado y que no haya archivos de colado;
+si algo falla, **el build aborta**.
+
+Variables de entorno (rutas del entorno de build, leídas de `process.env`, sin prefijo `PUBLIC_`):
+
+| Variable                  | Qué hace                                                                                     |
+| ------------------------- | -------------------------------------------------------------------------------------------- |
+| `CONTENIDO_DIR`           | Directorio de la instantánea. Si está definido, el contenido viene de ahí y no hay respaldo. |
+| `CONTENIDO_CLAVE_PUBLICA` | Ruta al PEM de la clave pública. Por omisión `config/contenido-clave-publica.pem`.           |
+| `CONTENIDO_EXIGIR`        | Con `1`, `true` o `yes` no hay respaldo: el build falla si falta `CONTENIDO_DIR`. `0`, `false`, `no` o vacío lo desactivan; cualquier otro valor aborta el build. |
+| `CONTENIDO_NO_ANTERIOR_A` | Fecha ISO (opcional). Rechaza instantáneas cuyo `generado_en` sea anterior (contra reposición de una versión vieja). |
+
+Sin `CONTENIDO_DIR` (y sin `CONTENIDO_EXIGIR` activo) el sitio usa como respaldo los Markdown de
+`src/content/cases/*.md`.
+
+Para probar el build con una instantánea de demostración (datos inventados, nada se escribe
+dentro del repositorio):
+
+```sh
+node scripts/instantanea-demo.mjs /tmp/inst-demo
+CONTENIDO_DIR=/tmp/inst-demo CONTENIDO_CLAVE_PUBLICA=/tmp/inst-demo.pub.pem npm run build
 ```
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+Las rutas de los casos se calculan según el idioma: `/cases/<slug>/` y, para la versión en
+inglés de un caso que también existe en español, `/en/cases/<slug>/`.
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+## Despliegue y CI
 
-Any static assets, like images, can be placed in the `public/` directory.
+| Workflow | Cuándo corre | Qué hace |
+| --- | --- | --- |
+| `quality.yml` | PR que toca `src/`, `scripts/` o `package*.json` | Pruebas y build |
+| `dossier-preview.yml` | PR que toca `src/`, `scripts/` o `package*.json` | Revisión visual en navegador |
+| `deploy.yml` | Push a `main`, a mano o por el evento `cms-updated` | Build y publicación en Cloudflare Pages (proyecto `cesarbugueno-dev`) |
 
-## 🧞 Commands
+**Fusionar a `main` publica el sitio.** Las credenciales de despliegue viven como secretos del repositorio.
 
-All commands are run from the root of the project, from a terminal:
+## Documentación
 
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+- [`docs/PENDIENTE.md`](docs/PENDIENTE.md): lo que falta y quién lo lleva.
+- [`CHANGELOG.md`](CHANGELOG.md): cambios por fecha.
+- [`docs/FASE-2-PORTAFOLIO.md`](docs/FASE-2-PORTAFOLIO.md) y los dossiers de `docs/`: diseño editorial y visual.
